@@ -1,43 +1,34 @@
-import logging, sys
-from datetime import datetime
+"""Entry point: load the stock list and start the Telegram bot."""
+
+import logging
+import sys
+
 from config import config
+from data_fetcher import DataFetcher
+from issi_loader import load_issi_list
+from screener import ScreenerEngine
+from telegram_bot import IHSGAlertBot
+
 
 def main():
-    logging.basicConfig(level=logging.INFO,
+    logging.basicConfig(
+        level=logging.INFO,
         format="%(asctime)s | %(levelname)-7s | %(message)s",
         datefmt="%H:%M:%S",
-        handlers=[logging.StreamHandler(sys.stdout)])
+        handlers=[logging.StreamHandler(sys.stdout)],
+    )
+    logging.getLogger("httpx").setLevel(logging.WARNING)  # its request lines contain the bot token
     logger = logging.getLogger(__name__)
 
-    print()
-    print("  ====================================")
-    print("  ISSI SYARIAH SCREENER BOT")
-    print("  ====================================")
-    print(f"  {datetime.now().strftime('%Y-%m-%d %H:%M:%S')}")
+    missing = config.telegram.missing()
+    if missing:
+        logger.error(f"Set {' and '.join(missing)} in .env")
+        sys.exit(1)
 
-    if not config.telegram.bot_token:
-        print("  ERROR: TELEGRAM_BOT_TOKEN not set!"); sys.exit(1)
+    config.datasource.watchlist = load_issi_list()
+    logger.info(f"Stocks: {len(config.datasource.watchlist)}, pause: {config.datasource.scan_interval_seconds}s")
+    IHSGAlertBot(ScreenerEngine(DataFetcher())).run()
 
-    # Load ISSI stock list
-    from issi_loader import load_issi_list
-    issi_stocks = load_issi_list()
-    config.datasource.watchlist = issi_stocks
-    print(f"  Saham ISSI: {len(issi_stocks)} tickers")
-    print(f"  Scan interval: {config.datasource.scan_interval_seconds}s")
-    print()
 
-    from data_fetcher import DataFetcher
-    from screener import ScreenerEngine
-    from telegram_bot import IHSGAlertBot
-
-    fetcher = DataFetcher()
-    screener = ScreenerEngine(fetcher)
-    bot = IHSGAlertBot(screener)
-
-    print("  Bot running! /start di Telegram.")
-    print("  Ctrl+C to stop.\n")
-
-    try: bot.run()
-    except KeyboardInterrupt: print("\n  Stopped.")
-
-if __name__ == "__main__": main()
+if __name__ == "__main__":
+    main()

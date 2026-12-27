@@ -1,7 +1,4 @@
-python-telegram-bot>=20.0
-yfinance
-requests
-websocket-client
-pandas
-numpy
-python-dotenv
+python-telegram-bot>=22,<23
+yfinance>=1.0,<2
+requests>=2.32,<3
+python-dotenv>=1,<2

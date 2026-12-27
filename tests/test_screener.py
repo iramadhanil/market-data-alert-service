@@ -1,4 +1,5 @@
 """Pattern detection on made-up price bars. No network and no API key needed."""
+
 from datetime import datetime
 
 import pytest
@@ -54,9 +55,12 @@ def test_gap_without_double_volume_is_not_an_alert():
 
 
 def test_flag_breakout():
-    pole = [{"open": c, "high": c, "low": c, "close": c, "volume": v}
-            for c, v in [(100, 1000)] * 20 + [(100, 1000), (103, 1000), (106, 1000), (108, 1000), (110, 1000)]
-            + [(109, 300)] * 4]
+    pole = [
+        {"open": c, "high": c, "low": c, "close": c, "volume": v}
+        for c, v in [(100, 1000)] * 20
+        + [(100, 1000), (103, 1000), (106, 1000), (108, 1000), (110, 1000)]
+        + [(109, 300)] * 4
+    ]
     assert "Flag Breakout" in names(analyze(day(high=112, low=110, close=112, volume=3000), pole))
 
 
@@ -74,7 +78,7 @@ def test_same_ticker_is_not_repeated_within_the_cooldown():
 
 def test_alert_message_shows_the_numbers_behind_each_pattern():
     text = AlertFormatter.format_alert(analyze(day(open=103, high=110, low=103, close=110, volume=5000)))
-    assert "MA5:   Rp 102" in text       # volume breakout
+    assert "MA5:   Rp 102" in text  # volume breakout
     assert "High kemarin: Rp 101" in text  # gap
     assert "Range: Rp 7 (3.5x normal)" in text  # runaway bar
 
@@ -85,3 +89,21 @@ def test_stock_list(monkeypatch, loaded, expected):
     monkeypatch.setattr(config.datasource, "watchlist", loaded)
     DataFetcher()
     assert config.datasource.watchlist == expected
+
+
+def test_todays_unfinished_bar_is_not_counted_twice():
+    """The sources return today's bar as well; with it, yesterday's high would be today's high and no gap could show."""
+    snap = day(open=103, high=110, low=103, close=110, volume=5000)
+    today = {"date": "2026-04-01", "open": 103, "high": 109, "low": 103, "close": 109, "volume": 4000}
+    alert = analyze(snap, [*FLAT, today])
+    assert "Breakaway Gap" in names(alert)
+    assert snap.volume_surge_ratio == 5
+
+
+def test_empty_history_is_asked_again():
+    snap = day(open=101, high=110, low=100, close=110, volume=5000)
+    fetcher = FakeFetcher([], snap)
+    engine = ScreenerEngine(fetcher)
+    assert engine.analyze(snap) is None
+    fetcher.bars = FLAT
+    assert engine.analyze(snap).is_strong_buy

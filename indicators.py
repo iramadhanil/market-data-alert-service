@@ -1,5 +1,5 @@
 from dataclasses import dataclass
-from typing import List, Optional
+
 
 @dataclass
 class RSIResult:
@@ -19,6 +19,7 @@ class RSIResult:
             return f"RSI {self.value:.1f} - Zona recovery bullish"
         else:
             return f"RSI {self.value:.1f} - Neutral"
+
 
 @dataclass
 class BollingerResult:
@@ -40,6 +41,7 @@ class BollingerResult:
             return f"BB %B={self.percent_b:.2f} - Dekat lower band"
         else:
             return f"BB %B={self.percent_b:.2f} - Di dalam band"
+
 
 @dataclass
 class MACDResult:
@@ -64,6 +66,7 @@ class MACDResult:
         else:
             return f"MACD Negatif Hist={self.histogram:+.1f}"
 
+
 @dataclass
 class StochasticResult:
     k: float
@@ -84,6 +87,7 @@ class StochasticResult:
         else:
             return f"Stoch %K={self.k:.0f} %D={self.d:.0f}"
 
+
 @dataclass
 class VWAPResult:
     vwap: float
@@ -95,22 +99,28 @@ class VWAPResult:
         pos = "di atas" if self.is_above else "di bawah"
         return f"VWAP={self.vwap:,.0f} | Harga {pos} VWAP ({self.price_vs_vwap_pct:+.1f}%)"
 
+
 @dataclass
 class IndicatorSuite:
-    rsi: Optional[RSIResult] = None
-    bollinger: Optional[BollingerResult] = None
-    macd: Optional[MACDResult] = None
-    stochastic: Optional[StochasticResult] = None
-    vwap: Optional[VWAPResult] = None
+    rsi: RSIResult | None = None
+    bollinger: BollingerResult | None = None
+    macd: MACDResult | None = None
+    stochastic: StochasticResult | None = None
+    vwap: VWAPResult | None = None
 
     @property
     def bullish_count(self):
         c = 0
-        if self.rsi and self.rsi.is_bullish: c += 1
-        if self.bollinger and self.bollinger.percent_b >= 0.5: c += 1
-        if self.macd and (self.macd.is_bullish_cross or self.macd.histogram > 0): c += 1
-        if self.stochastic and self.stochastic.is_bullish_cross: c += 1
-        if self.vwap and self.vwap.is_above: c += 1
+        if self.rsi and self.rsi.is_bullish:
+            c += 1
+        if self.bollinger and self.bollinger.percent_b >= 0.5:
+            c += 1
+        if self.macd and (self.macd.is_bullish_cross or self.macd.histogram > 0):
+            c += 1
+        if self.stochastic and self.stochastic.is_bullish_cross:
+            c += 1
+        if self.vwap and self.vwap.is_above:
+            c += 1
         return c
 
     @property
@@ -119,17 +129,17 @@ class IndicatorSuite:
 
     @property
     def confluence_score(self):
-        if self.total_indicators == 0: return 0
+        if self.total_indicators == 0:
+            return 0
         return int(self.bullish_count / self.total_indicators * 100)
 
 
 class TechnicalIndicators:
-
     @staticmethod
     def calc_rsi(closes, period=14):
         if len(closes) < period + 1:
             return None
-        deltas = [closes[i] - closes[i-1] for i in range(1, len(closes))]
+        deltas = [closes[i] - closes[i - 1] for i in range(1, len(closes))]
         gains = [max(d, 0) for d in deltas]
         losses = [abs(min(d, 0)) for d in deltas]
         ag = sum(gains[:period]) / period
@@ -147,7 +157,7 @@ class TechnicalIndicators:
             return None
         w = closes[-period:]
         mid = sum(w) / period
-        std = (sum((x - mid)**2 for x in w) / period) ** 0.5
+        std = (sum((x - mid) ** 2 for x in w) / period) ** 0.5
         upper = mid + num_std * std
         lower = mid - num_std * std
         br = upper - lower
@@ -155,7 +165,9 @@ class TechnicalIndicators:
         bw = (br / mid * 100) if mid > 0 else 0
         sq = bw < 10
         sig = "SQUEEZE" if sq else ("NEAR_UPPER" if pb >= 0.8 else ("NEAR_LOWER" if pb <= 0.2 else "INSIDE"))
-        return BollingerResult(upper=upper, middle=mid, lower=lower, bandwidth=bw, percent_b=pb, is_squeeze=sq, signal=sig)
+        return BollingerResult(
+            upper=upper, middle=mid, lower=lower, bandwidth=bw, percent_b=pb, is_squeeze=sq, signal=sig
+        )
 
     @staticmethod
     def _calc_ema(data, period):
@@ -176,7 +188,7 @@ class TechnicalIndicators:
         if not ef or not es:
             return None
         ml = min(len(ef), len(es))
-        mv = [ef[-(ml-i)] - es[-(ml-i)] for i in range(ml)]
+        mv = [ef[-(ml - i)] - es[-(ml - i)] for i in range(ml)]
         if len(mv) < sig_p:
             return None
         sv = TechnicalIndicators._calc_ema(mv, sig_p)
@@ -191,26 +203,38 @@ class TechnicalIndicators:
         brc = pmac >= psig and mline < sline
         hi = hist > (pmac - psig)
         sig = "BULLISH_CROSS" if bc else ("BEARISH_CROSS" if brc else ("BULLISH" if hist > 0 else "BEARISH"))
-        return MACDResult(macd_line=mline, signal_line=sline, histogram=hist, is_bullish_cross=bc, is_bearish_cross=brc, histogram_increasing=hi, signal=sig)
+        return MACDResult(
+            macd_line=mline,
+            signal_line=sline,
+            histogram=hist,
+            is_bullish_cross=bc,
+            is_bearish_cross=brc,
+            histogram_increasing=hi,
+            signal=sig,
+        )
 
     @staticmethod
     def calc_stochastic(highs, lows, closes, k_p=14, d_p=3):
         if len(closes) < k_p + d_p:
             return None
         kvs = []
-        for i in range(k_p-1, len(closes)):
-            wh = max(highs[i-k_p+1:i+1])
-            wl = min(lows[i-k_p+1:i+1])
-            kvs.append(((closes[i]-wl)/(wh-wl))*100 if wh != wl else 50.0)
+        for i in range(k_p - 1, len(closes)):
+            wh = max(highs[i - k_p + 1 : i + 1])
+            wl = min(lows[i - k_p + 1 : i + 1])
+            kvs.append(((closes[i] - wl) / (wh - wl)) * 100 if wh != wl else 50.0)
         if len(kvs) < d_p:
             return None
-        dvs = [sum(kvs[i-d_p+1:i+1])/d_p for i in range(d_p-1, len(kvs))]
+        dvs = [sum(kvs[i - d_p + 1 : i + 1]) / d_p for i in range(d_p - 1, len(kvs))]
         ck = kvs[-1]
         cd = dvs[-1]
         pk = kvs[-2] if len(kvs) >= 2 else ck
         pd = dvs[-2] if len(dvs) >= 2 else cd
         bc = pk <= pd and ck > cd
-        sig = "OVERSOLD_BULLISH" if ck <= 20 and bc else ("OVERSOLD" if ck <= 20 else ("OVERBOUGHT" if ck >= 80 else ("BULLISH_CROSS" if bc else "NEUTRAL")))
+        sig = (
+            "OVERSOLD_BULLISH"
+            if ck <= 20 and bc
+            else ("OVERSOLD" if ck <= 20 else ("OVERBOUGHT" if ck >= 80 else ("BULLISH_CROSS" if bc else "NEUTRAL")))
+        )
         return StochasticResult(k=ck, d=cd, signal=sig, is_bullish_cross=bc)
 
     @staticmethod
@@ -218,13 +242,13 @@ class TechnicalIndicators:
         n = min(len(highs), len(lows), len(closes), len(volumes))
         if n == 0:
             return None
-        ctv = sum((highs[i]+lows[i]+closes[i])/3 * volumes[i] for i in range(n))
+        ctv = sum((highs[i] + lows[i] + closes[i]) / 3 * volumes[i] for i in range(n))
         cv = sum(volumes)
         if cv == 0:
             return None
         vwap = ctv / cv
         cp = closes[-1]
-        return VWAPResult(vwap=vwap, price_vs_vwap_pct=((cp-vwap)/vwap)*100, is_above=cp >= vwap)
+        return VWAPResult(vwap=vwap, price_vs_vwap_pct=((cp - vwap) / vwap) * 100, is_above=cp >= vwap)
 
     @staticmethod
     def calc_all(closes, highs=None, lows=None, volumes=None):

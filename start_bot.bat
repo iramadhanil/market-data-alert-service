@@ -1,3 +1,3 @@
 @echo off
-cd /d C:\ihsg-bot
+cd /d "%~dp0"
 python main.py

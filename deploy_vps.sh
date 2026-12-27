@@ -1,92 +1,50 @@
-#!/bin/bash
-# ══════════════════════════════════════════
-# IHSG Alert Bot - VPS Deployment Script
-# Jalankan di VPS (Ubuntu/Debian):
-#   bash deploy_vps.sh
-# ══════════════════════════════════════════
+#!/usr/bin/env bash
+# Install the bot as a systemd service on Ubuntu or Debian (Python 3.10+).
+# Run it from a clone of this repository: bash deploy_vps.sh
+set -euo pipefail
 
-set -e
-echo ""
-echo "  IHSG Alert Bot - VPS Setup"
-echo "  =========================="
-echo ""
+SERVICE=ihsg-bot
+DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+cd "$DIR"
 
-# 1. Update system
-sudo apt update && sudo apt upgrade -y
-
-# 2. Install Python
-sudo apt install python3 python3-pip python3-venv -y
-
-# 3. Create project directory
-mkdir -p ~/ihsg-bot
-cd ~/ihsg-bot
-
-# 4. Create virtual environment
+sudo apt-get update
+sudo apt-get install -y python3 python3-venv
 python3 -m venv venv
-source venv/bin/activate
+venv/bin/pip install --quiet -r requirements.txt
 
-# 5. Install dependencies
-pip install python-telegram-bot yfinance requests websocket-client pandas numpy python-dotenv
+if [[ ! -f .env ]]; then
+    read -rsp "Telegram bot token: " BOT_TOKEN && echo
+    read -rp "Telegram chat ID: " CHAT_ID
+    read -rsp "iTick API key (empty for Yahoo Finance): " ITICK_KEY && echo
+    (
+        umask 077 # only this user can read the secrets
+        printf 'TELEGRAM_BOT_TOKEN=%s\nTELEGRAM_CHAT_ID=%s\nITICK_API_KEY=%s\n' \
+            "$BOT_TOKEN" "$CHAT_ID" "$ITICK_KEY" >.env
+    )
+fi
 
-# 6. Prompt for .env
-echo ""
-echo "  Masukkan credentials:"
-read -p "  Telegram Bot Token: " BOT_TOKEN
-read -p "  Telegram Chat ID: " CHAT_ID
-read -p "  iTick API Key: " ITICK_KEY
-
-cat > .env << EOF
-TELEGRAM_BOT_TOKEN=${BOT_TOKEN}
-TELEGRAM_CHAT_ID=${CHAT_ID}
-ITICK_API_KEY=${ITICK_KEY}
-STOCKBIT_USERNAME=
-STOCKBIT_PASSWORD=
-EOF
-echo "  [OK] .env created"
-
-# 7. Copy Python files (should already be here)
-echo ""
-echo "  Pastikan file .py sudah ada di ~/ihsg-bot/"
-echo "  (config.py, indicators.py, data_fetcher.py,"
-echo "   screener.py, telegram_bot.py, main.py)"
-echo ""
-
-# 8. Create systemd service
-sudo tee /etc/systemd/system/ihsg-bot.service << EOF
+sudo tee "/etc/systemd/system/$SERVICE.service" >/dev/null <<EOF
 [Unit]
-Description=IHSG Strong Buy Alert Bot
-After=network.target
+Description=IHSG market-data alert bot
+Wants=network-online.target
+After=network-online.target
 
 [Service]
-Type=simple
 User=$USER
-WorkingDirectory=$HOME/ihsg-bot
-ExecStart=$HOME/ihsg-bot/venv/bin/python main.py
+WorkingDirectory=$DIR
+ExecStart=$DIR/venv/bin/python main.py
 Restart=always
 RestartSec=10
 Environment=PYTHONUNBUFFERED=1
+NoNewPrivileges=true
+PrivateTmp=true
 
 [Install]
 WantedBy=multi-user.target
 EOF
 
-# 9. Enable and start
 sudo systemctl daemon-reload
-sudo systemctl enable ihsg-bot
-sudo systemctl start ihsg-bot
+sudo systemctl enable "$SERVICE"
+sudo systemctl restart "$SERVICE"
 
-echo ""
-echo "  =========================="
-echo "  DEPLOY COMPLETE!"
-echo "  =========================="
-echo ""
-echo "  Bot is running as a system service."
-echo "  Commands:"
-echo "    sudo systemctl status ihsg-bot    # Check status"
-echo "    sudo systemctl restart ihsg-bot   # Restart"
-echo "    sudo systemctl stop ihsg-bot      # Stop"
-echo "    journalctl -u ihsg-bot -f         # View logs"
-echo ""
-echo "  Bot will auto-restart if it crashes,"
-echo "  and auto-start when VPS reboots."
-echo ""
+echo "Running. Logs: journalctl -u $SERVICE -f"

@@ -28,11 +28,11 @@ The bot only produces signals. It never places orders, and nothing here is inves
 |---|---|
 | `main.py` | Entry point: loads the stock list and starts the Telegram bot |
 | `config.py` | Thresholds and settings, secrets read from `.env` |
-| `issi_loader.py` | Fetches and caches the ISSI stock list |
+| `issi_loader.py`, `issi_static.txt` | Fetches and caches the ISSI stock list; the text file is the fallback |
 | `data_fetcher.py` | iTick and Yahoo Finance data sources |
 | `screener.py` | Pattern detection and alert scoring |
 | `indicators.py` | RSI, Bollinger Bands, MACD, Stochastic, VWAP |
-| `telegram_bot.py` | Telegram commands, market-hours loop and message format |
+| `telegram_bot.py` | Telegram commands, market-hours loop and message format. Answers only the chat set in `.env` |
 | `deploy_vps.sh` | Sets up a Ubuntu/Debian VPS: virtual environment, `.env`, systemd service with automatic restart |
 | `start_bot.bat`, `start_bot_hidden.vbs` | Start the bot on Windows (the hidden version is used for auto-start) |
 | `history/` | Installer scripts for v1 to v6 (each one writes the bot files for that version) |
@@ -55,19 +55,26 @@ Found while reviewing the code and adding tests:
 
 - Alert messages left out the numbers behind three of the patterns, because v5 renamed the patterns and the message code still used the old names.
 - MACD was never calculated: it needs 35 daily bars and the bot asked for 30.
+- Today's unfinished bar was counted twice, which lowered the volume ratio and stopped the gap pattern from ever firing.
 - The full exchange list could replace the sharia list at start-up, and the static fallback pointed at a setting that no longer existed.
+- A scan blocked the bot, so `/stop` had to wait for it. Scans now run in a thread.
+- Anyone who found the bot could give it commands. It now answers only the configured chat, and request URLs, which contain the bot token, stay out of the log.
+- Only the first five alerts of a scan were sent. Now all of them are.
+- Failed requests are logged instead of silently ignored, and the installer runs from the cloned folder with a private `.env`.
 
 ## Run it
+
+Needs Python 3.10+.
 
 ```bash
 python -m venv venv
 source venv/bin/activate        # Windows: venv\Scripts\activate
 pip install -r requirements.txt
-cp .env.example .env            # then fill TELEGRAM_BOT_TOKEN, TELEGRAM_CHAT_ID, ITICK_API_KEY
+cp .env.example .env            # then fill in the bot token and chat ID; the iTick key is optional
 python main.py
 ```
 
-On a Ubuntu/Debian VPS, `bash deploy_vps.sh` installs everything and registers the `ihsg-bot` systemd service, which restarts on failure and starts again after a reboot.
+On an Ubuntu or Debian VPS, clone the repository and run `bash deploy_vps.sh`. It installs the dependencies, asks for the settings and registers the `ihsg-bot` systemd service, which restarts on failure and starts again after a reboot.
 
 Tests use made-up price bars and need no network or API key: `pip install -r requirements-dev.txt`, then `pytest`.
 
@@ -75,7 +82,8 @@ Tests use made-up price bars and need no network or API key: `pip install -r req
 
 - The thresholds are rules of thumb and this repository has no backtest. The score ranks alerts and says nothing about returns.
 - Requests run one after another. Parallel requests would shorten a scan, within the API's rate limit.
-- Bot messages and some code comments are in Indonesian.
+- Bot messages are in Indonesian.
+- The scripts in `history/` are kept as they were and are not maintained.
 
 MIT licence.
 
