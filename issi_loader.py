@@ -2,7 +2,7 @@
 ISSI Stock List Loader
 Fetch daftar saham ISSI terbaru dari:
 1. Kontan.co.id (primary)
-2. Static fallback list (~600 saham)
+2. Static fallback list (449 saham)
 
 List di-cache dan refresh setiap 24 jam.
 """

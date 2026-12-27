@@ -46,32 +46,32 @@ class AlertFormatter:
 
             # Detailed breakdown
             d = p.details
-            if p.name == "Breakout + Volume":
+            if p.name == "Volume Breakout":
                 msg += f"   \u251C Close: Rp {d.get('close',0):,.0f}\n"
                 msg += f"   \u251C MA5:   Rp {d.get('ma5',0):,.0f}\n"
-                msg += f"   \u251C Di atas MA: {d.get('pct_above_ma',0)}%\n"
+                msg += f"   \u251C Di atas MA: {d.get('pct_above',0)}%\n"
                 msg += f"   \u251C Volume: {fmt_rp(d.get('volume',0))}\n"
-                msg += f"   \u251C Avg Vol: {fmt_rp(d.get('avg_volume',0))}\n"
+                msg += f"   \u251C Avg Vol: {fmt_rp(d.get('avg_vol',0))}\n"
                 msg += f"   \u2514 Rasio: {d.get('vol_ratio',0)}x\n"
 
             elif p.name == "Breakaway Gap":
                 msg += f"   \u251C High kemarin: Rp {d.get('prev_high',0):,.0f}\n"
                 msg += f"   \u251C Low hari ini: Rp {d.get('curr_low',0):,.0f}\n"
-                msg += f"   \u251C Gap: Rp {d.get('gap_size_rp',0):,} ({d.get('gap_pct',0)}%)\n"
+                msg += f"   \u251C Gap: Rp {d.get('gap_rp',0):,} ({d.get('gap_pct',0)}%)\n"
                 msg += f"   \u251C Volume: {fmt_rp(d.get('volume',0))}\n"
                 msg += f"   \u2514 Rasio: {d.get('vol_ratio',0)}x\n"
 
-            elif p.name == "Flag/Pennant Breakout":
-                msg += f"   \u251C Pole: Rp {d.get('pole_start',0):,.0f} \u2192 {d.get('pole_end',0):,.0f} (+{d.get('pole_gain_pct',0)}%)\n"
-                msg += f"   \u251C Vol menyusut: {d.get('vol_shrink_pct',0)}% dari avg\n"
+            elif p.name == "Flag Breakout":
+                msg += f"   \u251C Pole: Rp {d.get('pole_start',0):,.0f} \u2192 {d.get('pole_end',0):,.0f} (+{d.get('pole_pct',0)}%)\n"
+                msg += f"   \u251C Vol menyusut: {d.get('consol_vol_shrink','')} dari avg\n"
                 msg += f"   \u251C Breakout: Rp {d.get('breakout_price',0):,.0f} > {d.get('consol_high',0):,.0f}\n"
                 msg += f"   \u2514 Vol breakout: {fmt_rp(d.get('breakout_vol',0))}\n"
 
-            elif p.name == "Runaway Day":
-                msg += f"   \u251C Open: Rp {d.get('open',0):,.0f}  (Low +{d.get('open_to_low',0)})\n"
-                msg += f"   \u251C High: Rp {d.get('high',0):,.0f}  (Close -{d.get('high_to_close',0)})\n"
-                msg += f"   \u251C Range: Rp {d.get('curr_range',0):,} ({d.get('range_ratio',0)}x normal)\n"
-                msg += f"   \u2514 Volume: {fmt_rp(d.get('volume',0))} ({d.get('volume',0)//d.get('avg_volume',1) if d.get('avg_volume',0)>0 else 0}x avg)\n"
+            elif p.name == "Runaway Bar":
+                msg += f"   \u251C Open: Rp {d.get('open',0):,.0f}  Low: {d.get('low',0):,.0f}\n"
+                msg += f"   \u251C High: Rp {d.get('high',0):,.0f}  (Close -{d.get('close_to_high',0)})\n"
+                msg += f"   \u251C Range: Rp {d.get('range',0):,} ({d.get('range_ratio',0)}x normal)\n"
+                msg += f"   \u2514 Volume: {fmt_rp(d.get('volume',0))} ({d.get('vol_ratio',0)}x avg)\n"
 
             msg += "\n"
 

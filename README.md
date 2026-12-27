@@ -1,14 +1,16 @@
 # Market-Data Alert Service (IHSG Alert Bot)
 
+[![tests](https://github.com/iramadhanil/market-data-alert-service/actions/workflows/tests.yml/badge.svg)](https://github.com/iramadhanil/market-data-alert-service/actions/workflows/tests.yml)
+
 A Python bot that scans Indonesian stocks during trading hours, looks for breakout patterns that come with unusual volume, and sends the result to Telegram. I built it in April 2026 for my own trading and ran it on a Linux VPS as a systemd service.
 
-I uploaded it in October 2026 from my local copy of the project. The code in the root folder is the version I ran (v6), and `history/` keeps the installer script of every version.
+I uploaded it in October 2026 from my local copy of the project. `history/` keeps the installer script of every version. The root folder is the version I ran (v6) plus the fixes listed under December 2026 below.
 
 ## What it does
 
-1. **Builds the stock list.** About 600 stocks in the Indonesia Sharia Stock Index (ISSI), fetched from Kontan.co.id, cached for 24 hours, with a static fallback list.
+1. **Builds the stock list.** About 600 stocks in the Indonesia Sharia Stock Index (ISSI), fetched from Kontan.co.id, cached for 24 hours, with a static fallback list of 449.
 2. **Pulls market data.** Quotes and daily bars from the iTick REST API, with Yahoo Finance (`yfinance`) as a fallback.
-3. **Scans on a schedule.** Every 2 minutes during Indonesia Stock Exchange hours (weekdays 09:00 to 11:30 and 13:30 to 15:00 Jakarta time), in batches.
+3. **Scans in a loop.** During Indonesia Stock Exchange hours (weekdays 09:00 to 11:30 and 13:30 to 15:00 Jakarta time) it goes through the whole list in batches of 20, waits two minutes and starts again. Rate limiting alone makes one pass over 600 stocks take about two minutes, so a stock is checked every few minutes, not in real time.
 4. **Checks five patterns.**
    - Volume breakout: close at least 3% above the 5-day moving average
    - Flag or pennant breakout after a pole of 5% or more
@@ -47,6 +49,14 @@ The bot only produces signals. It never places orders, and nothing here is inves
 | v5 | `upgrade_v5.py` | Scans the whole exchange (800+ stocks) in batches instead of a 40-stock watchlist |
 | v6 | `upgrade_v6.py` | Stock list switched to the ISSI sharia index (about 600 stocks), fetched automatically with a fallback |
 
+### December 2026 fixes
+
+Found while reviewing the code and adding tests:
+
+- Alert messages left out the numbers behind three of the patterns, because v5 renamed the patterns and the message code still used the old names.
+- MACD was never calculated: it needs 35 daily bars and the bot asked for 30.
+- The full exchange list could replace the sharia list at start-up, and the static fallback pointed at a setting that no longer existed.
+
 ## Run it
 
 ```bash
@@ -59,6 +69,16 @@ python main.py
 
 On a Ubuntu/Debian VPS, `bash deploy_vps.sh` installs everything and registers the `ihsg-bot` systemd service, which restarts on failure and starts again after a reboot.
 
+Tests use made-up price bars and need no network or API key: `pip install -r requirements-dev.txt`, then `pytest`.
+
+## Limits
+
+- The thresholds are rules of thumb and this repository has no backtest. The score ranks alerts and says nothing about returns.
+- Requests run one after another. Parallel requests would shorten a scan, within the API's rate limit.
+- Bot messages and some code comments are in Indonesian.
+
+MIT licence.
+
 ## 概要（日本語）
 
-インドネシア株（シャリア適合銘柄 約600社）を取引時間中に2分ごとにスキャンし、出来高を伴うブレイクアウトなどのパターンを検出してTelegramに通知するPythonボットです。2026年4月に自分のトレード用に作成し、LinuxのVPS上でsystemdサービスとして運用しました。シグナルの通知のみで、自動売買は行いません。
+インドネシア株（シャリア適合銘柄 約600社）を取引時間中に繰り返しスキャンし、出来高を伴うブレイクアウトなどのパターンを検出してTelegramに通知するPythonボットです。2026年4月に自分のトレード用に作成し、LinuxのVPS上でsystemdサービスとして運用しました。シグナルの通知のみで、自動売買は行いません。

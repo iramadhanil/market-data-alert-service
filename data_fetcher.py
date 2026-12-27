@@ -184,16 +184,17 @@ class DataFetcher:
         self.active_source = self.sources[0] if self.sources else None
 
     def _load_stock_universe(self):
-        """Try to load full IHSG stock list dynamically"""
+        """Keep the list main.py loaded (ISSI). Without one, ask the sources, then use the static list."""
+        if config.datasource.watchlist:
+            return
         for source in self.sources:
             stocks = source.fetch_stock_list()
             if stocks and len(stocks) > 50:
                 config.datasource.watchlist = stocks
                 logger.info(f"Loaded {len(stocks)} stocks dynamically")
                 return
-        # Fallback to static list
-        if not config.datasource.watchlist:
-            config.datasource.watchlist = list(config.datasource.static_watchlist)
+        from issi_loader import ISSI_STATIC_LIST
+        config.datasource.watchlist = list(ISSI_STATIC_LIST)
         logger.info(f"Using {len(config.datasource.watchlist)} stocks (static list)")
 
     def fetch_snapshot(self, ticker):

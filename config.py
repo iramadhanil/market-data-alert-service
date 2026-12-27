@@ -50,7 +50,7 @@ class DataSourceConfig:
     goapi_token: str = os.getenv("GOAPI_TOKEN", "")
     sectors_api_key: str = os.getenv("SECTORS_API_KEY", "")
     use_yahoo_fallback: bool = True
-    scan_interval_seconds: int = 120  # 2 min for 600+ stocks
+    scan_interval_seconds: int = 120  # pause between two full scans
     watchlist: List[str] = field(default_factory=list)
     # Will be populated with full ISSI at startup
 

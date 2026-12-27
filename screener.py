@@ -260,7 +260,7 @@ class ScreenerEngine:
         now = datetime.now()
         if ticker in self._hist_cache and self._cache_exp.get(ticker, now) > now:
             return self._hist_cache[ticker]
-        data = self.fetcher.fetch_historical(ticker, 30)
+        data = self.fetcher.fetch_historical(ticker, 60)  # MACD needs 35 bars
         self._hist_cache[ticker] = data
         self._cache_exp[ticker] = now + timedelta(hours=1)
         return data
