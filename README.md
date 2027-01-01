@@ -2,7 +2,7 @@
 
 [![tests](https://github.com/iramadhanil/market-data-alert-service/actions/workflows/tests.yml/badge.svg)](https://github.com/iramadhanil/market-data-alert-service/actions/workflows/tests.yml)
 
-A Python bot that scans Indonesian stocks during trading hours, looks for breakout patterns that come with unusual volume, and sends the result to Telegram. I built it in April 2026 for my own trading and ran it on a Linux VPS as a systemd service.
+A Python bot that scans Indonesian stocks during trading hours, looks for breakout patterns that come with unusual volume, and sends the result to Telegram. I built it in April 2026 and ran it pro bono for about 12 active users on a Linux VPS as a systemd service.
 
 I uploaded it in October 2026 from my local copy of the project. `history/` keeps the installer script of every version. The root folder is the version I ran (v6) plus the fixes listed under December 2026 below.
 
@@ -89,4 +89,4 @@ MIT licence.
 
 ## 概要（日本語）
 
-インドネシア株（シャリア適合銘柄 約600社）を取引時間中に繰り返しスキャンし、出来高を伴うブレイクアウトなどのパターンを検出してTelegramに通知するPythonボットです。2026年4月に自分のトレード用に作成し、LinuxのVPS上でsystemdサービスとして運用しました。シグナルの通知のみで、自動売買は行いません。
+インドネシア株（シャリア適合銘柄 約600社）を取引時間中に繰り返しスキャンし、出来高を伴うブレイクアウトなどのパターンを検出してTelegramに通知するPythonボットです。2026年4月に作成し、約12名の利用者向けに無償で、LinuxのVPS上のsystemdサービスとして運用しました。シグナルの通知のみで、自動売買は行いません。
